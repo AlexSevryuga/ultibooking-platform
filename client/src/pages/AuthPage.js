@@ -100,19 +100,15 @@ const AuthPage = () => {
       return;
     }
 
-    const userData = {
-      firstName: registerData.name.split(' ')[0],
-      lastName: registerData.name.split(' ').slice(1).join(' ') || '',
-      email: registerData.email,
-      password: registerData.password
-    };
-
-    const result = await register(userData);
+    const result = await register(registerData);
     if (result.success) {
-      setSnackbar({ open: true, message: 'Регистрация выполнена успешно!', severity: 'success' });
+      setSnackbar({ open: true, message: 'Регистрация успешна!', severity: 'success' });
       setTimeout(() => {
         navigate('/profile');
-    }, 1500);
+      }, 1500);
+    } else {
+      setSnackbar({ open: true, message: result.error, severity: 'error' });
+    }
   };
 
   const handleSocialLogin = (provider) => {
@@ -124,77 +120,63 @@ const AuthPage = () => {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 2, md: 4 } }}>
+    <Container maxWidth="sm" sx={{ py: 4 }}>
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.5 }}
       >
-        {/* Header */}
-        <Box sx={{ textAlign: 'center', mb: 4 }}>
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              mb: 2,
-              fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' },
-              fontWeight: 700,
-              color: 'white',
-              textShadow: '0 1px 2px rgba(0,0,0,0.5)',
-            }}
-          >
-            Добро пожаловать
-          </Typography>
-          <Typography 
-            variant="body1" 
-            sx={{ 
-              color: 'white',
-              fontSize: '1.2rem',
-              textShadow: '0 1px 2px rgba(0,0,0,0.5)',
-            }}
-          >
-            Войдите в аккаунт или создайте новый
-          </Typography>
-        </Box>
-
-        {/* Auth Card */}
         <Card
           sx={{
-            background: 'rgba(255, 255, 255, 0.15)',
+            background: 'rgba(255, 255, 255, 0.1)',
             border: '1px solid rgba(255, 255, 255, 0.2)',
-            borderRadius: 4,
-            overflow: 'hidden',
+            borderRadius: 3,
+            backdropFilter: 'blur(10px)',
           }}
         >
-          {/* Tabs */}
-          <Tabs
-            value={activeTab}
-            onChange={handleTabChange}
-            sx={{
-              '& .MuiTab-root': {
-                color: 'rgba(255, 255, 255, 0.7)',
-                fontSize: '1.1rem',
-                fontWeight: 600,
-                '&.Mui-selected': {
-                  color: 'white',
-                },
-              },
-              '& .MuiTabs-indicator': {
-                backgroundColor: 'white',
-                height: 3,
-              },
-            }}
-          >
-            <Tab label="Вход" />
-            <Tab label="Регистрация" />
-          </Tabs>
-
           <CardContent sx={{ p: 4 }}>
-            {activeTab === 0 ? (
-              // Login Form
+            <Typography
+              variant="h4"
+              component="h1"
+              align="center"
+              sx={{
+                mb: 3,
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                backgroundClip: 'text',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                fontWeight: 700,
+              }}
+            >
+              UltiBooking
+            </Typography>
+
+            <Tabs
+              value={activeTab}
+              onChange={handleTabChange}
+              variant="fullWidth"
+              sx={{
+                mb: 3,
+                '& .MuiTab-root': {
+                  color: 'rgba(255, 255, 255, 0.7)',
+                  '&.Mui-selected': {
+                    color: 'white',
+                  },
+                },
+                '& .MuiTabs-indicator': {
+                  backgroundColor: 'white',
+                },
+              }}
+            >
+              <Tab label="Вход" />
+              <Tab label="Регистрация" />
+            </Tabs>
+
+            {activeTab === 0 && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.3 }}
               >
                 <Box sx={{ mb: 3 }}>
                   <TextField
@@ -300,56 +282,58 @@ const AuthPage = () => {
                   Войти
                 </Button>
 
-                <Box sx={{ textAlign: 'center', mb: 3 }}>
-                  <Typography sx={{ color: 'rgba(255, 255, 255, 0.7)', mb: 2 }}>
-                    Или войдите через
+                <Divider sx={{ my: 2, borderColor: 'rgba(255, 255, 255, 0.3)' }}>
+                  <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+                    или
                   </Typography>
-                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-                    <IconButton
-                      onClick={() => handleSocialLogin('Google')}
-                      sx={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        color: 'white',
-                        '&:hover': {
-                          background: 'rgba(255, 255, 255, 0.2)',
-                        },
-                      }}
-                    >
-                      <GoogleIcon />
-                    </IconButton>
-                    <IconButton
-                      onClick={() => handleSocialLogin('Facebook')}
-                      sx={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        color: 'white',
-                        '&:hover': {
-                          background: 'rgba(255, 255, 255, 0.2)',
-                        },
-                      }}
-                    >
-                      <FacebookIcon />
-                    </IconButton>
-                    <IconButton
-                      onClick={() => handleSocialLogin('Apple')}
-                      sx={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        color: 'white',
-                        '&:hover': {
-                          background: 'rgba(255, 255, 255, 0.2)',
-                        },
-                      }}
-                    >
-                      <AppleIcon />
-                    </IconButton>
-                  </Box>
+                </Divider>
+
+                <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
+                  <IconButton
+                    onClick={() => handleSocialLogin('Google')}
+                    sx={{
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      '&:hover': {
+                        background: 'rgba(255, 255, 255, 0.2)',
+                      },
+                    }}
+                  >
+                    <GoogleIcon sx={{ color: 'white' }} />
+                  </IconButton>
+                  <IconButton
+                    onClick={() => handleSocialLogin('Facebook')}
+                    sx={{
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      '&:hover': {
+                        background: 'rgba(255, 255, 255, 0.2)',
+                      },
+                    }}
+                  >
+                    <FacebookIcon sx={{ color: 'white' }} />
+                  </IconButton>
+                  <IconButton
+                    onClick={() => handleSocialLogin('Apple')}
+                    sx={{
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      '&:hover': {
+                        background: 'rgba(255, 255, 255, 0.2)',
+                      },
+                    }}
+                  >
+                    <AppleIcon sx={{ color: 'white' }} />
+                  </IconButton>
                 </Box>
               </motion.div>
-            ) : (
-              // Register Form
+            )}
+
+            {activeTab === 1 && (
               <motion.div
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.3 }}
               >
                 <Box sx={{ mb: 3 }}>
                   <TextField
@@ -424,6 +408,7 @@ const AuthPage = () => {
                   <TextField
                     fullWidth
                     label="Телефон"
+                    type="tel"
                     value={registerData.phone}
                     onChange={(e) => handleRegisterChange('phone', e.target.value)}
                     InputProps={{
@@ -572,7 +557,6 @@ const AuthPage = () => {
           </CardContent>
         </Card>
 
-        {/* Snackbar for notifications */}
         <Snackbar
           open={snackbar.open}
           autoHideDuration={4000}

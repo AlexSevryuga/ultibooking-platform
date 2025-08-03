@@ -204,6 +204,59 @@ export const aiAPI = {
   analyzePreferences: (userData) => api.post('/ai/analyze-preferences', userData),
 };
 
+// API методы для туристических сервисов
+export const travelAPI = {
+  // Авиабилеты
+  searchFlights: (origin, destination, date, returnDate) => 
+    api.get('/travel/flights/search', { params: { origin, destination, date, returnDate } }),
+  
+  searchFlightPlaces: (query) => 
+    api.get('/travel/flights/places', { params: { query } }),
+  
+  // Отели
+  searchHotels: (location, radius) => 
+    api.get('/travel/hotels/search', { params: { location, radius } }),
+  
+  createBookingLink: (hotelData) => 
+    api.post('/travel/hotels/booking-link', hotelData),
+  
+  // Места и достопримечательности
+  searchPlaces: (query, location) => 
+    api.get('/travel/places/search', { params: { query, location } }),
+  
+  getPlaceDetails: (placeId) => 
+    api.get(`/travel/places/${placeId}`),
+  
+  // Погода
+  getCurrentWeather: (city) => 
+    api.get('/travel/weather/current', { params: { city } }),
+  
+  getWeatherForecast: (city, days) => 
+    api.get('/travel/weather/forecast', { params: { city, days } }),
+  
+  // Валюты
+  getExchangeRates: (base) => 
+    api.get('/travel/currency/rates', { params: { base } }),
+  
+  convertCurrency: (from, to, amount) => 
+    api.post('/travel/currency/convert', { from, to, amount }),
+  
+  // Туры и экскурсии
+  searchTours: (destination, startDate, endDate) => 
+    api.get('/travel/tours/search', { params: { destination, startDate, endDate } }),
+  
+  getTourDetails: (tourId) => 
+    api.get(`/travel/tours/${tourId}`),
+  
+  // Аренда авто
+  createRentalLink: (rentalData) => 
+    api.post('/travel/cars/rental-link', rentalData),
+  
+  // Комплексный поиск
+  complexSearch: (searchData) => 
+    api.post('/travel/travel/search', searchData),
+};
+
 // API методы для уведомлений
 export const notificationsAPI = {
   // Получение уведомлений

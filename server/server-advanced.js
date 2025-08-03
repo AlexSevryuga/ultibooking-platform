@@ -592,6 +592,10 @@ io.on('connection', (socket) => {
   });
 });
 
+// Travel API routes
+const travelRoutes = require('./routes/travel');
+app.use('/api/travel', travelRoutes);
+
 // 404 handler
 app.use('*', (req, res) => {
   res.status(404).json({

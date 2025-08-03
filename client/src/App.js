@@ -17,6 +17,10 @@ import ProfilePage from './pages/ProfilePage';
 import FavoritesPage from './pages/FavoritesPage';
 import AuthPage from './pages/AuthPage';
 import NotificationsPage from './pages/NotificationsPage';
+import HotelsPage from './pages/HotelsPage';
+import FlightsPage from './pages/FlightsPage';
+import ToursPage from './pages/ToursPage';
+import EcoPage from './pages/EcoPage';
 import { AuthProvider } from './hooks/useAuth';
 
 // AI Market inspired theme with modern glassmorphism and gradients
@@ -185,7 +189,10 @@ function App() {
                 <Route path="/favorites" element={<FavoritesPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
-                {/* TODO: Добавить остальные маршруты */}
+                <Route path="/hotels" element={<HotelsPage />} />
+                <Route path="/flights" element={<FlightsPage />} />
+                <Route path="/tours" element={<ToursPage />} />
+                <Route path="/eco" element={<EcoPage />} />
                 <Route path="*" element={<HomePage />} />
               </Routes>
             </Box>
