@@ -1,0 +1,362 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* MarketingAI стили */
+.gradient-bg { 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+}
+
+.ai-gradient { 
+  background: linear-gradient(135deg, #ff6b6b, #4ecdc4); 
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; 
+}
+
+.glassmorphism { 
+  background: rgba(255, 255, 255, 0.15); 
+  backdrop-filter: blur(10px); 
+  border: 1px solid rgba(255, 255, 255, 0.2); 
+}
+
+/* Анимации */
+.fade-in { 
+  animation: fadeIn 0.5s ease-in; 
+}
+
+@keyframes fadeIn { 
+  from { 
+    opacity: 0; 
+    transform: translateY(20px); 
+  } 
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
+  } 
+}
+
+.typing::after { 
+  content: '|'; 
+  animation: blink 1s infinite; 
+}
+
+@keyframes blink { 
+  0%, 50% { opacity: 1; } 
+  51%, 100% { opacity: 0; } 
+}
+
+/* Hover эффекты */
+.magic-button { 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  transition: all 0.3s ease;
+}
+
+.magic-button:hover { 
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* Черный текст для контрастности */
+.black-text { 
+  color: #000000 !important; 
+  font-weight: 500 !important;
+}
+
+.black-text::placeholder {
+  color: #666666 !important;
+}
+
+/* Responsive стили */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 2rem !important;
+  }
+  
+  .search-container {
+    padding: 1rem;
+  }
+  
+  .glassmorphism {
+    backdrop-filter: blur(5px);
+  }
+}
+
+/* PWA стили */
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top);
+  }
+  
+  #root {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Дополнительные градиенты */
+.gradient-text-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-secondary {
+  background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-success {
+  background: linear-gradient(135deg, #4ecdc4, #44a08d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Блестящие эффекты */
+.shine-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.shine-effect::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transition: left 0.5s;
+}
+
+.shine-effect:hover::before {
+  left: 100%;
+}
+
+/* Пульсирующий эффект */
+.pulse-glow {
+  animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(102, 126, 234, 0.6);
+  }
+}
+
+/* Плавающая анимация */
+.float-animation {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Стеклянные карточки */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
+  transform: translateY(-5px);
+}
+
+/* Неоновый эффект */
+.neon-glow {
+  text-shadow: 0 0 10px rgba(102, 126, 234, 0.8),
+               0 0 20px rgba(102, 126, 234, 0.6),
+               0 0 30px rgba(102, 126, 234, 0.4);
+}
+
+/* Scrollbar стилизация */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #764ba2, #667eea);
+}
+
+/* === МОБИЛЬНЫЕ СТИЛИ === */
+
+/* Базовые мобильные настройки */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 1.8rem !important;
+    line-height: 1.2 !important;
+  }
+  
+  .search-container {
+    padding: 1rem;
+    margin: 0 8px;
+  }
+  
+  .glassmorphism {
+    backdrop-filter: blur(5px);
+  }
+  
+  /* Мобильные карточки */
+  .mobile-card {
+    margin: 8px 0;
+    border-radius: 12px;
+  }
+  
+  /* Мобильные кнопки */
+  .mobile-button {
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    width: 100%;
+    margin: 4px 0;
+  }
+  
+  /* Мобильная статистика */
+  .mobile-stats {
+    font-size: 1.3rem !important;
+  }
+  
+  /* Мобильные чипы */
+  .mobile-chip {
+    font-size: 0.7rem;
+    height: 24px;
+  }
+}
+
+/* Очень маленькие экраны */
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 1.5rem !important;
+  }
+  
+  .mobile-stats {
+    font-size: 1.2rem !important;
+  }
+  
+  .innovation-card {
+    min-height: 90px;
+    padding: 8px !important;
+  }
+  
+  .innovation-title {
+    font-size: 0.8rem !important;
+  }
+  
+  .innovation-desc {
+    font-size: 0.7rem !important;
+  }
+}
+
+/* Landscape режим на мобильных */
+@media (max-width: 768px) and (orientation: landscape) {
+  .hero-section {
+    padding: 1rem 0;
+  }
+  
+  .mobile-menu-height {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
+/* Убираем zoom на iOS input */
+@media screen and (-webkit-min-device-pixel-ratio: 0) {
+  select,
+  textarea,
+  input {
+    font-size: 16px !important;
+  }
+}
+
+/* Отключаем hover эффекты на touch устройствах */
+@media (hover: none) and (pointer: coarse) {
+  .hover-effect:hover {
+    transform: none !important;
+  }
+  
+  .magic-button:hover {
+    transform: none !important;
+  }
+}
+
+/* PWA стили для iOS */
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  .pwa-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Dark mode поддержка */
+@media (prefers-color-scheme: dark) {
+  .glassmorphism {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Accessibility улучшения */
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .float-animation,
+  .pulse-glow {
+    animation: none !important;
+  }
+  
+  .magic-button {
+    transition: none !important;
+  }
+}
+
+/* High DPI экраны */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .sharp-text {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}

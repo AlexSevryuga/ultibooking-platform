@@ -1,0 +1,84 @@
+{
+  "short_name": "UltiBooking",
+  "name": "UltiBooking Platform - Умные путешествия с ИИ",
+  "description": "Современная платформа для бронирования отелей и авиабилетов с использованием искусственного интеллекта",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "logo192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#667eea",
+  "background_color": "#0a0a0a",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "ru",
+  "categories": ["travel", "lifestyle", "business"],
+  "screenshots": [
+    {
+      "src": "screenshot1.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide"
+    },
+    {
+      "src": "screenshot2.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Поиск отелей",
+      "short_name": "Отели",
+      "description": "Быстрый поиск отелей",
+      "url": "/search?type=hotels",
+      "icons": [
+        {
+          "src": "hotel-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Авиабилеты",
+      "short_name": "Авиа",
+      "description": "Поиск авиабилетов",
+      "url": "/search?type=flights",
+      "icons": [
+        {
+          "src": "flight-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Избранное",
+      "short_name": "Избранное",
+      "description": "Ваши избранные места",
+      "url": "/favorites",
+      "icons": [
+        {
+          "src": "favorite-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}

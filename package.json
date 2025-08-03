@@ -1,0 +1,53 @@
+{
+  "name": "ultibooking-platform",
+  "version": "1.0.0",
+  "description": "Ultimate Booking Platform MVP 2025 - превосходящая Booking.com и Airbnb",
+  "main": "index.js",
+  "scripts": {
+    "install:all": "npm install && npm run install:client && npm run install:services",
+    "install:client": "cd client && npm install",
+    "install:services": "cd services/api-gateway && npm install && cd ../auth-service && npm install && cd ../booking-service && npm install && cd ../recommendation-service && npm install && cd ../payment-service && npm install && cd ../review-service && npm install",
+    "dev": "concurrently \"npm run dev:client\" \"npm run dev:gateway\" \"npm run dev:auth\" \"npm run dev:booking\" \"npm run dev:recommendations\" \"npm run dev:payment\" \"npm run dev:review\"",
+    "dev:docker": "./dev.sh",
+    "deploy": "./deploy.sh",
+    "deploy:fast": "./deploy-fast.sh",
+    "dev:client": "cd client && npm start",
+    "dev:gateway": "cd services/api-gateway && npm run dev",
+    "dev:auth": "cd services/auth-service && npm run dev",
+    "dev:booking": "cd services/booking-service && npm run dev",
+    "dev:recommendations": "cd services/recommendation-service && npm run dev",
+    "dev:payment": "cd services/payment-service && npm run dev",
+    "dev:review": "cd services/review-service && npm run dev",
+    "build": "npm run build:client && npm run build:services",
+    "build:client": "cd client && npm run build",
+    "build:services": "cd services/api-gateway && npm run build && cd ../auth-service && npm run build && cd ../booking-service && npm run build && cd ../recommendation-service && npm run build && cd ../payment-service && npm run build && cd ../review-service && npm run build",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up",
+    "docker:down": "docker-compose down",
+    "test": "npm run test:client && npm run test:services",
+    "test:client": "cd client && npm test",
+    "test:services": "cd services/api-gateway && npm test && cd ../auth-service && npm test && cd ../booking-service && npm test && cd ../recommendation-service && npm test && cd ../payment-service && npm test && cd ../review-service && npm test"
+  },
+  "keywords": [
+    "booking",
+    "travel",
+    "hotels",
+    "flights",
+    "airbnb",
+    "ai",
+    "vr",
+    "blockchain",
+    "microservices"
+  ],
+  "author": "UltiBooking Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "eslint": "^8.56.0",
+    "prettier": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

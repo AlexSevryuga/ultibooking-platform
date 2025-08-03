@@ -1,0 +1,181 @@
+version: '3.8'
+
+services:
+  # База данных
+  mongodb:
+    image: mongo:7.0
+    container_name: ultibooking-mongodb-dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ultibooking2025
+      MONGO_INITDB_DATABASE: ultibooking
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data_dev:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - ultibooking-network-dev
+
+  # Redis для кэширования
+  redis:
+    image: redis:7.2-alpine
+    container_name: ultibooking-redis-dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    networks:
+      - ultibooking-network-dev
+
+  # API Gateway с hot reload
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-api-gateway-dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=development
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:8001
+      - BOOKING_SERVICE_URL=http://booking-service:8002
+      - PAYMENT_SERVICE_URL=http://payment-service:8003
+      - RECOMMENDATION_SERVICE_URL=http://recommendation-service:8004
+      - REVIEW_SERVICE_URL=http://review-service:8005
+    volumes:
+      - ./services/api-gateway:/app
+      - /app/node_modules
+    depends_on:
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+  # Auth Service с hot reload
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-auth-service-dev
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://admin:ultibooking2025@mongodb:27017/ultibooking-auth?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./services/auth-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+  # Booking Service с hot reload
+  booking-service:
+    build:
+      context: ./services/booking-service
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-booking-service-dev
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://admin:ultibooking2025@mongodb:27017/ultibooking-bookings?authSource=admin
+      - REDIS_URL=redis://redis:6379
+      - PAYMENT_SERVICE_URL=http://payment-service:8003
+    volumes:
+      - ./services/booking-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+  # Payment Service с hot reload
+  payment-service:
+    build:
+      context: ./services/payment-service
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-payment-service-dev
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://admin:ultibooking2025@mongodb:27017/ultibooking-payments?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./services/payment-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+  # Recommendation Service с hot reload
+  recommendation-service:
+    build:
+      context: ./services/recommendation-service
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-recommendation-service-dev
+    restart: unless-stopped
+    ports:
+      - "8004:8004"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://admin:ultibooking2025@mongodb:27017/ultibooking-recommendations?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./services/recommendation-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+  # Review Service с hot reload
+  review-service:
+    build:
+      context: ./services/review-service
+      dockerfile: Dockerfile.dev
+    container_name: ultibooking-review-service-dev
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://admin:ultibooking2025@mongodb:27017/ultibooking-reviews?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./services/review-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ultibooking-network-dev
+    command: npm run dev
+
+volumes:
+  mongodb_data_dev:
+  redis_data_dev:
+
+networks:
+  ultibooking-network-dev:
+    driver: bridge 
