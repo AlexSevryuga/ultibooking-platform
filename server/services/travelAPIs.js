@@ -1,428 +1,407 @@
 const axios = require('axios');
+const NodeCache = require('node-cache');
 
-// Конфигурация API ключей
-const API_KEYS = {
-  SKYSCANNER: process.env.SKYSCANNER_API_KEY || 'your_skyscanner_key',
-  GOOGLE_PLACES: process.env.GOOGLE_PLACES_API_KEY || 'your_google_places_key',
-  OPENWEATHER: process.env.OPENWEATHER_API_KEY || 'your_openweather_key',
-  CURRENCY: process.env.CURRENCY_API_KEY || 'your_currency_key',
-  BOOKING: process.env.BOOKING_AFFILIATE_ID || 'your_booking_affiliate_id',
-  VIATOR: process.env.VIATOR_API_KEY || 'your_viator_key',
-  RENTALCARS: process.env.RENTALCARS_AFFILIATE_ID || 'your_rentalcars_affiliate_id'
-};
+// Кэш для API ответов (5 минут)
+const cache = new NodeCache({ stdTTL: 300 });
 
-// Базовые URL для API
-const API_URLS = {
-  SKYSCANNER: 'https://partners.api.skyscanner.net/apiservices/v3',
-  GOOGLE_PLACES: 'https://maps.googleapis.com/maps/api/place',
-  OPENWEATHER: 'https://api.openweathermap.org/data/2.5',
-  CURRENCY: 'https://api.exchangeratesapi.io/v1',
-  BOOKING: 'https://distribution-xml.booking.com/2.4/json',
-  VIATOR: 'https://api.viator.com/v1',
-  RENTALCARS: 'https://www.rentalcars.com/affiliate'
-};
-
-// Класс для работы с Skyscanner API
-class SkyscannerAPI {
+class TravelAPIService {
   constructor() {
-    this.baseURL = API_URLS.SKYSCANNER;
-    this.apiKey = API_KEYS.SKYSCANNER;
+    this.amadeusToken = null;
+    this.tokenExpiry = null;
   }
 
-  // Поиск авиабилетов
-  async searchFlights(origin, destination, date, returnDate = null) {
+  // ===== AMADEUS API =====
+  async getAmadeusToken() {
+    if (this.amadeusToken && this.tokenExpiry > Date.now()) {
+      return this.amadeusToken;
+    }
+
     try {
-      const params = {
-        originSkyId: origin,
-        destinationSkyId: destination,
-        date: date,
-        returnDate: returnDate,
-        adults: 1,
-        children: 0,
-        infants: 0,
-        cabinClass: 'economy',
-        currency: 'RUB',
-        locale: 'ru-RU'
-      };
-
-      const response = await axios.get(`${this.baseURL}/flights/live/search/create`, {
-        params,
-        headers: {
-          'x-api-key': this.apiKey
+      const response = await axios.post('https://test.api.amadeus.com/v1/security/oauth2/token', 
+        'grant_type=client_credentials&client_id=' + process.env.AMADEUS_API_KEY + '&client_secret=' + process.env.AMADEUS_API_SECRET,
+        {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
         }
-      });
+      );
 
-      return {
-        success: true,
-        data: response.data
-      };
+      this.amadeusToken = response.data.access_token;
+      this.tokenExpiry = Date.now() + (response.data.expires_in * 1000);
+      
+      return this.amadeusToken;
     } catch (error) {
-      console.error('Skyscanner API Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка получения токена Amadeus:', error.message);
+      return null;
     }
   }
 
-  // Получение списка мест
-  async getPlaces(query) {
+  async searchAmadeusHotels(cityCode, checkIn, checkOut, adults = 1) {
+    const cacheKey = `amadeus_hotels_${cityCode}_${checkIn}_${checkOut}_${adults}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
     try {
-      const response = await axios.get(`${this.baseURL}/autosuggest/flights`, {
-        params: {
-          query,
-          locale: 'ru-RU'
+      const token = await this.getAmadeusToken();
+      if (!token) throw new Error('Не удалось получить токен Amadeus');
+
+      const response = await axios.get('https://test.api.amadeus.com/v2/shopping/hotel-offers', {
+        headers: {
+          'Authorization': `Bearer ${token}`
         },
+        params: {
+          cityCode,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          adults,
+          max: 20
+        }
+      });
+
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
+    } catch (error) {
+      console.error('Ошибка поиска отелей Amadeus:', error.message);
+      return { error: 'Ошибка поиска отелей' };
+    }
+  }
+
+  async searchAmadeusFlights(origin, destination, departureDate, adults = 1) {
+    const cacheKey = `amadeus_flights_${origin}_${destination}_${departureDate}_${adults}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const token = await this.getAmadeusToken();
+      if (!token) throw new Error('Не удалось получить токен Amadeus');
+
+      const response = await axios.get('https://test.api.amadeus.com/v2/shopping/flight-offers', {
         headers: {
-          'x-api-key': this.apiKey
-        }
-      });
-
-      return {
-        success: true,
-        data: response.data
-      };
-    } catch (error) {
-      console.error('Skyscanner Places Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  }
-}
-
-// Класс для работы с Google Places API
-class GooglePlacesAPI {
-  constructor() {
-    this.baseURL = API_URLS.GOOGLE_PLACES;
-    this.apiKey = API_KEYS.GOOGLE_PLACES;
-  }
-
-  // Поиск мест
-  async searchPlaces(query, location = null) {
-    try {
-      const params = {
-        query,
-        key: this.apiKey,
-        language: 'ru'
-      };
-
-      if (location) {
-        params.location = location;
-        params.radius = 50000; // 50km
-      }
-
-      const response = await axios.get(`${this.baseURL}/textsearch/json`, { params });
-
-      return {
-        success: true,
-        data: response.data
-      };
-    } catch (error) {
-      console.error('Google Places API Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  }
-
-  // Получение деталей места
-  async getPlaceDetails(placeId) {
-    try {
-      const response = await axios.get(`${this.baseURL}/details/json`, {
+          'Authorization': `Bearer ${token}`
+        },
         params: {
-          place_id: placeId,
-          key: this.apiKey,
-          language: 'ru',
-          fields: 'name,formatted_address,geometry,photos,rating,reviews,types,website,formatted_phone_number'
+          originLocationCode: origin,
+          destinationLocationCode: destination,
+          departureDate,
+          adults,
+          max: 20
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Google Places Details Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка поиска авиабилетов Amadeus:', error.message);
+      return { error: 'Ошибка поиска авиабилетов' };
     }
   }
 
-  // Поиск отелей рядом
-  async searchNearbyHotels(location, radius = 5000) {
+  // ===== SKYSCANNER API =====
+  async searchSkyscannerFlights(from, to, date) {
+    const cacheKey = `skyscanner_${from}_${to}_${date}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
     try {
-      const response = await axios.get(`${this.baseURL}/nearbysearch/json`, {
-        params: {
-          location,
-          radius,
-          type: 'lodging',
-          key: this.apiKey,
-          language: 'ru'
+      const response = await axios.post(
+        'https://partners.api.skyscanner.net/apiservices/v3/flights/live/search/create',
+        {
+          query: {
+            market: 'RU',
+            locale: 'ru-RU',
+            currency: 'RUB',
+            queryLegs: [{
+              originPlaceId: from,
+              destinationPlaceId: to,
+              date: date
+            }]
+          }
+        },
+        {
+          headers: {
+            'x-api-key': process.env.SKYSCANNER_API_KEY,
+            'Content-Type': 'application/json'
+          }
         }
-      });
+      );
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Google Places Hotels Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка поиска авиабилетов Skyscanner:', error.message);
+      return { error: 'Ошибка поиска авиабилетов' };
     }
   }
-}
 
-// Класс для работы с OpenWeatherMap API
-class WeatherAPI {
-  constructor() {
-    this.baseURL = API_URLS.OPENWEATHER;
-    this.apiKey = API_KEYS.OPENWEATHER;
-  }
+  // ===== OPENWEATHERMAP API =====
+  async getWeather(city) {
+    const cacheKey = `weather_${city}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
 
-  // Получение текущей погоды
-  async getCurrentWeather(city) {
     try {
-      const response = await axios.get(`${this.baseURL}/weather`, {
+      const response = await axios.get('https://api.openweathermap.org/data/2.5/weather', {
         params: {
           q: city,
-          appid: this.apiKey,
+          appid: process.env.OPENWEATHER_API_KEY,
           units: 'metric',
           lang: 'ru'
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Weather API Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка получения погоды:', error.message);
+      return { error: 'Ошибка получения погоды' };
     }
   }
 
-  // Получение прогноза погоды
-  async getWeatherForecast(city, days = 5) {
+  // ===== OPENTRIPMAP API =====
+  async getPlaces(city) {
+    const cacheKey = `places_${city}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
     try {
-      const response = await axios.get(`${this.baseURL}/forecast`, {
+      const response = await axios.get('https://api.opentripmap.com/0.1/en/places/autosuggest', {
         params: {
-          q: city,
-          appid: this.apiKey,
-          units: 'metric',
-          lang: 'ru',
-          cnt: days
+          name: city,
+          apikey: process.env.OPENTRIPMAP_API_KEY,
+          format: 'json'
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Weather Forecast Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка получения мест:', error.message);
+      return { error: 'Ошибка получения мест' };
     }
   }
-}
 
-// Класс для работы с Currency API
-class CurrencyAPI {
-  constructor() {
-    this.baseURL = API_URLS.CURRENCY;
-    this.apiKey = API_KEYS.CURRENCY;
-  }
+  // ===== GOOGLE MAPS API =====
+  async getPlaceDetails(placeId) {
+    const cacheKey = `place_details_${placeId}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
 
-  // Получение курсов валют
-  async getExchangeRates(base = 'RUB') {
     try {
-      const response = await axios.get(`${this.baseURL}/latest`, {
+      const response = await axios.get('https://maps.googleapis.com/maps/api/place/details/json', {
         params: {
-          base,
-          access_key: this.apiKey
+          place_id: placeId,
+          key: process.env.GOOGLE_MAPS_API_KEY,
+          language: 'ru'
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Currency API Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка получения деталей места:', error.message);
+      return { error: 'Ошибка получения деталей места' };
     }
   }
 
-  // Конвертация валют
-  async convertCurrency(from, to, amount) {
+  // ===== VIATOR API =====
+  async searchViatorTours(destinationId) {
+    const cacheKey = `viator_tours_${destinationId}`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+
     try {
-      const response = await axios.get(`${this.baseURL}/convert`, {
-        params: {
-          from,
-          to,
-          amount,
-          access_key: this.apiKey
-        }
-      });
-
-      return {
-        success: true,
-        data: response.data
-      };
-    } catch (error) {
-      console.error('Currency Convert Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  }
-}
-
-// Класс для работы с Booking.com (аффилиатные ссылки)
-class BookingAPI {
-  constructor() {
-    this.affiliateId = API_KEYS.BOOKING;
-  }
-
-  // Создание аффилиатной ссылки для отеля
-  createHotelLink(hotelId, checkIn, checkOut, guests = 1) {
-    const baseUrl = 'https://www.booking.com/hotel/';
-    const params = new URLSearchParams({
-      aid: this.affiliateId,
-      checkin: checkIn,
-      checkout: checkOut,
-      guests: guests,
-      lang: 'ru'
-    });
-
-    return `${baseUrl}${hotelId}.html?${params.toString()}`;
-  }
-
-  // Создание аффилиатной ссылки для поиска
-  createSearchLink(destination, checkIn, checkOut, guests = 1) {
-    const baseUrl = 'https://www.booking.com/searchresults.html';
-    const params = new URLSearchParams({
-      aid: this.affiliateId,
-      ss: destination,
-      checkin: checkIn,
-      checkout: checkOut,
-      guests: guests,
-      lang: 'ru'
-    });
-
-    return `${baseUrl}?${params.toString()}`;
-  }
-}
-
-// Класс для работы с Viator API
-class ViatorAPI {
-  constructor() {
-    this.baseURL = API_URLS.VIATOR;
-    this.apiKey = API_KEYS.VIATOR;
-  }
-
-  // Поиск туров и экскурсий
-  async searchTours(destination, startDate, endDate) {
-    try {
-      const response = await axios.get(`${this.baseURL}/tours`, {
-        params: {
-          destId: destination,
-          startDate,
-          endDate,
-          count: 20,
-          currencyCode: 'RUB',
-          catId: 0,
-          subCatId: 0,
-          dealOption: 0
+      const response = await axios.get(`https://api.viator.com/v1/tours`, {
+        headers: {
+          'exp-api-key': process.env.VIATOR_API_KEY
         },
-        headers: {
-          'exp-api-key': this.apiKey
+        params: {
+          destId: destinationId,
+          topX: '1-20'
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      const result = response.data;
+      cache.set(cacheKey, result);
+      return result;
     } catch (error) {
-      console.error('Viator API Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка поиска туров Viator:', error.message);
+      return { error: 'Ошибка поиска туров' };
     }
   }
 
-  // Получение деталей тура
-  async getTourDetails(tourId) {
+  // ===== COINBASE COMMERCE API =====
+  async createCryptoPayment(amount, currency = 'USD') {
     try {
-      const response = await axios.get(`${this.baseURL}/tours/${tourId}`, {
+      const response = await axios.post('https://api.commerce.coinbase.com/charges', {
+        name: 'UltiBooking - Бронирование',
+        description: 'Оплата туристических услуг',
+        local_price: {
+          amount: amount.toString(),
+          currency: currency
+        },
+        pricing_type: 'fixed_price'
+      }, {
         headers: {
-          'exp-api-key': this.apiKey
+          'X-CC-Api-Key': process.env.COINBASE_API_KEY,
+          'X-CC-Version': '2018-03-22',
+          'Content-Type': 'application/json'
         }
       });
 
-      return {
-        success: true,
-        data: response.data
-      };
+      return response.data;
     } catch (error) {
-      console.error('Viator Tour Details Error:', error.message);
-      return {
-        success: false,
-        error: error.message
-      };
+      console.error('Ошибка создания крипто-платежа:', error.message);
+      return { error: 'Ошибка создания платежа' };
     }
   }
-}
 
-// Класс для работы с Rentalcars API
-class RentalCarsAPI {
-  constructor() {
-    this.affiliateId = API_KEYS.RENTALCARS;
+  // ===== МОК ДАННЫЕ (если API недоступны) =====
+  getMockHotels() {
+    return {
+      data: [
+        {
+          id: '1',
+          name: 'Люкс отель в центре Москвы',
+          location: 'Москва, центр',
+          price: 8500,
+          rating: 4.8,
+          reviews: 127,
+          image: 'https://via.placeholder.com/400x300/667eea/ffffff?text=Отель+1',
+          amenities: ['WiFi', 'Бассейн', 'Спа', 'Ресторан'],
+          description: 'Современный отель с видом на Кремль'
+        },
+        {
+          id: '2',
+          name: 'Уютная квартира в Санкт-Петербурге',
+          location: 'Санкт-Петербург, центр',
+          price: 6500,
+          rating: 4.6,
+          reviews: 89,
+          image: 'https://via.placeholder.com/400x300/764ba2/ffffff?text=Отель+2',
+          amenities: ['WiFi', 'Кухня', 'Балкон', 'Парковка'],
+          description: 'Квартира в историческом центре'
+        }
+      ]
+    };
   }
 
-  // Создание аффилиатной ссылки для аренды авто
-  createRentalLink(pickupLocation, dropoffLocation, pickupDate, dropoffDate) {
-    const baseUrl = 'https://www.rentalcars.com/';
-    const params = new URLSearchParams({
-      affiliateCode: this.affiliateId,
-      pickupLocation,
-      dropoffLocation,
-      pickupDate,
-      dropoffDate,
-      currency: 'RUB',
-      language: 'ru'
-    });
+  getMockFlights() {
+    return {
+      data: [
+        {
+          id: '1',
+          airline: 'Аэрофлот',
+          flightNumber: 'SU-1234',
+          from: 'Москва (SVO)',
+          to: 'Санкт-Петербург (LED)',
+          departure: '10:30',
+          arrival: '11:45',
+          duration: '1ч 15м',
+          price: 8500,
+          stops: 0,
+          aircraft: 'Boeing 737',
+          class: 'Эконом'
+        },
+        {
+          id: '2',
+          airline: 'S7 Airlines',
+          flightNumber: 'S7-5678',
+          from: 'Москва (DME)',
+          to: 'Сочи (AER)',
+          departure: '14:20',
+          arrival: '16:35',
+          duration: '2ч 15м',
+          price: 12500,
+          stops: 0,
+          aircraft: 'Airbus A320',
+          class: 'Эконом'
+        }
+      ]
+    };
+  }
 
-    return `${baseUrl}?${params.toString()}`;
+  getMockTours() {
+    return {
+      data: [
+        {
+          id: '1',
+          name: 'Экскурсия по Красной площади',
+          location: 'Москва, центр',
+          price: 2500,
+          rating: 4.8,
+          reviews: 156,
+          duration: '2 часа',
+          groupSize: 'До 15 человек',
+          image: 'https://via.placeholder.com/400x300/667eea/ffffff?text=Экскурсия+1',
+          description: 'Увлекательная прогулка по главной площади страны',
+          highlights: ['История', 'Архитектура', 'Фотосессия']
+        },
+        {
+          id: '2',
+          name: 'Петергоф - дворцы и фонтаны',
+          location: 'Санкт-Петербург',
+          price: 4500,
+          rating: 4.9,
+          reviews: 203,
+          duration: '6 часов',
+          groupSize: 'До 12 человек',
+          image: 'https://via.placeholder.com/400x300/764ba2/ffffff?text=Петергоф',
+          description: 'Посещение знаменитых дворцов и парков',
+          highlights: ['Дворцы', 'Фонтаны', 'Парки']
+        }
+      ]
+    };
+  }
+
+  // ===== УНИВЕРСАЛЬНЫЕ МЕТОДЫ =====
+  async searchHotels(city, checkIn, checkOut, adults = 1) {
+    // Сначала пробуем реальный API
+    if (process.env.AMADEUS_API_KEY) {
+      const result = await this.searchAmadeusHotels(city, checkIn, checkOut, adults);
+      if (!result.error) return result;
+    }
+
+    // Если API недоступен, возвращаем мок данные
+    return this.getMockHotels();
+  }
+
+  async searchFlights(from, to, date) {
+    // Сначала пробуем реальный API
+    if (process.env.AMADEUS_API_KEY) {
+      const result = await this.searchAmadeusFlights(from, to, date);
+      if (!result.error) return result;
+    }
+
+    // Если API недоступен, возвращаем мок данные
+    return this.getMockFlights();
+  }
+
+  async searchTours(destination) {
+    // Сначала пробуем реальный API
+    if (process.env.VIATOR_API_KEY) {
+      const result = await this.searchViatorTours(destination);
+      if (!result.error) return result;
+    }
+
+    // Если API недоступен, возвращаем мок данные
+    return this.getMockTours();
+  }
+
+  // ===== УТИЛИТЫ =====
+  clearCache() {
+    cache.flushAll();
+    console.log('Кэш очищен');
+  }
+
+  getCacheStats() {
+    return cache.getStats();
   }
 }
 
-// Экспорт всех API классов
-module.exports = {
-  SkyscannerAPI,
-  GooglePlacesAPI,
-  WeatherAPI,
-  CurrencyAPI,
-  BookingAPI,
-  ViatorAPI,
-  RentalCarsAPI
-}; 
+module.exports = new TravelAPIService(); 
